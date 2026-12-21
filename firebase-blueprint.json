@@ -1,0 +1,244 @@
+{
+  "entities": {
+    "ParentProfile": {
+      "title": "ParentProfile",
+      "description": "Private parent account metadata owned strictly by the authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the parent account owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "parentName": {
+          "type": "string",
+          "description": "Parent or guardian display name.",
+          "maxLength": 100
+        },
+        "parentEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Parent email address.",
+          "maxLength": 160
+        },
+        "defaultInitials": {
+          "type": "string",
+          "description": "Default parent initials for activity verification.",
+          "maxLength": 8
+        },
+        "parentSignature": {
+          "type": "string",
+          "description": "Default parent verification signature for printed log sheets.",
+          "maxLength": 120
+        },
+        "activeStudentId": {
+          "type": "string",
+          "description": "Currently selected student profile ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account document was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account document was last updated."
+        }
+      },
+      "required": ["ownerId", "parentName", "parentEmail", "defaultInitials", "parentSignature", "activeStudentId", "createdAt", "updatedAt"]
+    },
+    "StudentProfileDoc": {
+      "title": "StudentProfileDoc",
+      "description": "Individual student profile linked under a parent account.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning parent.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "description": "Student full name.",
+          "maxLength": 100
+        },
+        "teamName": {
+          "type": "string",
+          "description": "ATAA FLL team name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "dailyGoalMinutes": {
+          "type": "number",
+          "description": "Target daily activity minutes (5 to 240)."
+        },
+        "singlePaymentBonus": {
+          "type": "boolean",
+          "description": "Whether student earns the +1 single-payment bonus ballot."
+        },
+        "parentSignature": {
+          "type": "string",
+          "description": "Optional student-specific parent verification signature.",
+          "maxLength": 120
+        },
+        "paymentConfirmed": {
+          "type": "boolean",
+          "description": "Checklist flag indicating e-Transfer sent."
+        },
+        "emailSent": {
+          "type": "boolean",
+          "description": "Checklist flag indicating confirmation emailed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the student profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the student profile was updated."
+        }
+      },
+      "required": ["ownerId", "studentName", "teamName", "dailyGoalMinutes", "singlePaymentBonus", "parentSignature", "paymentConfirmed", "emailSent", "createdAt", "updatedAt"]
+    },
+    "ActivityEntryDoc": {
+      "title": "ActivityEntryDoc",
+      "description": "Single verified non-meeting Nerd-a-Thon activity log entry for a student.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning parent.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Parent student document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "description": "Activity date in YYYY-MM-DD format within event window.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^202[67]-[01][0-9]-[0-3][0-9]$"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["CODE IT", "BUILD IT", "SOLVE IT", "INVENT IT", "LEARN IT"],
+          "description": "Nerd-a-Thon activity category."
+        },
+        "description": {
+          "type": "string",
+          "description": "Short activity notes.",
+          "maxLength": 240
+        },
+        "minutes": {
+          "type": "number",
+          "description": "Verified activity duration in minutes (1 to 720)."
+        },
+        "parentInitials": {
+          "type": "string",
+          "description": "Parent initials verifying the entry.",
+          "maxLength": 8
+        },
+        "nonMeetingConfirmed": {
+          "type": "boolean",
+          "description": "Confirms activity occurred outside scheduled FLL meetings."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when entry was created."
+        }
+      },
+      "required": ["ownerId", "studentId", "date", "category", "description", "minutes", "parentInitials", "nonMeetingConfirmed", "createdAt"]
+    },
+    "PledgeEntryDoc": {
+      "title": "PledgeEntryDoc",
+      "description": "Sponsor pledge linked to a student profile.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning parent.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Parent student document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sponsorName": {
+          "type": "string",
+          "description": "Sponsor display name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "contact": {
+          "type": "string",
+          "description": "Optional sponsor email or phone.",
+          "maxLength": 140
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["flat", "per_min"],
+          "description": "Pledge calculation mode."
+        },
+        "rate": {
+          "type": "number",
+          "description": "Flat dollar amount or dollars per verified minute."
+        },
+        "collected": {
+          "type": "boolean",
+          "description": "Whether the sponsor pledge has been collected."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when pledge was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when pledge was last updated."
+        }
+      },
+      "required": ["ownerId", "studentId", "sponsorName", "contact", "mode", "rate", "collected", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/ParentProfile" },
+      "description": "Private parent account document; readable and writable only by the authenticated owner."
+    },
+    "/users/{userId}/students/{studentId}": {
+      "schema": { "$ref": "#/entities/StudentProfileDoc" },
+      "description": "Student profiles linked to a single parent account."
+    },
+    "/users/{userId}/students/{studentId}/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/ActivityEntryDoc" },
+      "description": "Activity log entries belonging to a specific student under a parent account."
+    },
+    "/users/{userId}/students/{studentId}/pledges/{pledgeId}": {
+      "schema": { "$ref": "#/entities/PledgeEntryDoc" },
+      "description": "Sponsor pledges belonging to a specific student under a parent account."
+    }
+  }
+}

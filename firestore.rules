@@ -1,0 +1,299 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Validation Blueprints (verbatim synchronized with firebase-blueprint.json)
+    function isValidParentProfile(data, userId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'parentName',
+        'parentEmail',
+        'defaultInitials',
+        'parentSignature',
+        'activeStudentId',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'parentName',
+        'parentEmail',
+        'defaultInitials',
+        'parentSignature',
+        'activeStudentId',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.ownerId is string
+      && data.ownerId == userId
+      && data.ownerId == request.auth.uid
+      && isValidId(data.ownerId)
+      && data.parentName is string && data.parentName.size() <= 100
+      && data.parentEmail is string && data.parentEmail.size() <= 160
+      && data.defaultInitials is string && data.defaultInitials.size() <= 8
+      && data.parentSignature is string && data.parentSignature.size() <= 120
+      && data.activeStudentId is string && data.activeStudentId.size() <= 128 && data.activeStudentId.matches('^[a-zA-Z0-9_\\-]*$')
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidStudentProfile(data, userId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'studentName',
+        'teamName',
+        'dailyGoalMinutes',
+        'singlePaymentBonus',
+        'parentSignature',
+        'paymentConfirmed',
+        'emailSent',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'studentName',
+        'teamName',
+        'dailyGoalMinutes',
+        'singlePaymentBonus',
+        'parentSignature',
+        'paymentConfirmed',
+        'emailSent',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.ownerId is string
+      && data.ownerId == userId
+      && data.ownerId == request.auth.uid
+      && isValidId(data.ownerId)
+      && data.studentName is string && data.studentName.size() <= 100
+      && data.teamName is string && data.teamName.size() >= 1 && data.teamName.size() <= 120
+      && data.dailyGoalMinutes is number && data.dailyGoalMinutes >= 5 && data.dailyGoalMinutes <= 240
+      && data.singlePaymentBonus is bool
+      && data.parentSignature is string && data.parentSignature.size() <= 120
+      && data.paymentConfirmed is bool
+      && data.emailSent is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidActivityEntry(data, userId, studentId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'studentId',
+        'date',
+        'category',
+        'description',
+        'minutes',
+        'parentInitials',
+        'nonMeetingConfirmed',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'studentId',
+        'date',
+        'category',
+        'description',
+        'minutes',
+        'parentInitials',
+        'nonMeetingConfirmed',
+        'createdAt'
+      ])
+      && data.ownerId is string
+      && data.ownerId == userId
+      && data.ownerId == request.auth.uid
+      && isValidId(data.ownerId)
+      && data.studentId is string
+      && data.studentId == studentId
+      && isValidId(data.studentId)
+      && data.date is string && data.date.size() == 10 && data.date.matches('^202[67]-[01][0-9]-[0-3][0-9]$')
+      && data.category in ['CODE IT', 'BUILD IT', 'SOLVE IT', 'INVENT IT', 'LEARN IT']
+      && data.description is string && data.description.size() <= 240
+      && data.minutes is number && data.minutes >= 1 && data.minutes <= 720
+      && data.parentInitials is string && data.parentInitials.size() <= 8
+      && data.nonMeetingConfirmed is bool
+      && data.createdAt is timestamp;
+    }
+
+    function isValidPledgeEntry(data, userId, studentId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'studentId',
+        'sponsorName',
+        'contact',
+        'mode',
+        'rate',
+        'collected',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'studentId',
+        'sponsorName',
+        'contact',
+        'mode',
+        'rate',
+        'collected',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.ownerId is string
+      && data.ownerId == userId
+      && data.ownerId == request.auth.uid
+      && isValidId(data.ownerId)
+      && data.studentId is string
+      && data.studentId == studentId
+      && isValidId(data.studentId)
+      && data.sponsorName is string && data.sponsorName.size() >= 1 && data.sponsorName.size() <= 100
+      && data.contact is string && data.contact.size() <= 140
+      && data.mode in ['flat', 'per_min']
+      && data.rate is number && data.rate > 0 && data.rate <= 100000
+      && data.collected is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // Parent Account Root Document (strict PII isolation, no list enumeration)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidParentProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidParentProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'parentName',
+            'parentEmail',
+            'defaultInitials',
+            'parentSignature',
+            'activeStudentId',
+            'updatedAt'
+          ])
+        );
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Student Profiles linked to the Parent Account
+      match /students/{studentId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(studentId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(studentId)
+          && isValidStudentProfile(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(studentId)
+          && isValidStudentProfile(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'studentName',
+              'teamName',
+              'dailyGoalMinutes',
+              'singlePaymentBonus',
+              'parentSignature',
+              'paymentConfirmed',
+              'emailSent',
+              'updatedAt'
+            ])
+          )
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(studentId);
+
+        // Verified Activity Log Subcollection
+        match /activities/{activityId} {
+          allow get: if isOwner(userId) && isValidId(userId) && isValidId(studentId) && isValidId(activityId);
+          allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+          allow create: if isOwner(userId)
+            && isValidId(userId)
+            && isValidId(studentId)
+            && isValidId(activityId)
+            && isValidActivityEntry(incoming(), userId, studentId)
+            && incoming().createdAt == request.time
+            && existsAfter(/databases/$(database)/documents/users/$(userId)/students/$(studentId));
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(userId) && isValidId(studentId) && isValidId(activityId);
+        }
+
+        // Sponsor Pledges Subcollection
+        match /pledges/{pledgeId} {
+          allow get: if isOwner(userId) && isValidId(userId) && isValidId(studentId) && isValidId(pledgeId);
+          allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+          allow create: if isOwner(userId)
+            && isValidId(userId)
+            && isValidId(studentId)
+            && isValidId(pledgeId)
+            && isValidPledgeEntry(incoming(), userId, studentId)
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+            && existsAfter(/databases/$(database)/documents/users/$(userId)/students/$(studentId));
+          allow update: if isOwner(userId)
+            && isValidId(userId)
+            && isValidId(studentId)
+            && isValidPledgeEntry(incoming(), userId, studentId)
+            && incoming().ownerId == existing().ownerId
+            && incoming().studentId == existing().studentId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'collected',
+                'updatedAt'
+              ])
+              || incoming().diff(existing()).affectedKeys().hasOnly([
+                'sponsorName',
+                'contact',
+                'mode',
+                'rate',
+                'collected',
+                'updatedAt'
+              ])
+            )
+            && exists(/databases/$(database)/documents/users/$(userId)/students/$(studentId));
+          allow delete: if isOwner(userId) && isValidId(userId) && isValidId(studentId) && isValidId(pledgeId);
+        }
+      }
+    }
+  }
+}

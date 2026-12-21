@@ -1,0 +1,6 @@
+{
+  "name": "FLL New Year's Nerd-a-Thon Tracker",
+  "description": "Multi-student activity, ballot, and pledge tracker for ATAA FIRST LEGO League teams during the 2026–2027 New Year's Nerd-a-Thon.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
